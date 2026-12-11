@@ -379,6 +379,8 @@ v1 的 MAGIC 是 `U`，它只标识位流格式。规范编码器修订号不在
 
 此外 `js/conformance.test.js` 的 62 个用例消费 `conformance/vectors.json`，与 Python 侧跑的是同一批数据；它不计入上表，因为那是跨语言 fixture，不是 JS 专有的测试。
 
+以上全部在每次推送时运行：JS 测试跑 Linux 上的 Node 20/22/24，外加 Windows 和 macOS 上的 Node 22；Python 测试跑 3.9 到 3.15；跨语言比对同时跑冻结语料和现场生成的 24264 条语料。「同一输入在任何平台得到逐字符相同的输出」是本格式的承诺，所以它是被验证的，不是被假定的。
+
 为达到可测试性，参考实现把码表构建做成纯函数 buildTables(spec, otherChars)，把解析与发出分开（parse 返回 token 序列和总位数，Oracle 据此比对），并通过 `_internals` 导出位流读写器、哈希、校验和、成本函数等；`_internals` 不是稳定 API。
 
 跨语言差分：`python/src/urlpack/__init__.py` 是只按本规范文本编写的独立 Python 实现（解码器 + canonical-1 编码器，不含 LCP 续算等优化；参数校验比 JS 更严，往返语义以 UTF-16 码元序列相等为准，因为 Python 把代理对和对应码点视为不同字符串）。`node tools/gen_corpus.js > corpus.jsonl` 用 JS 参考实现生成语料（随机 URL / Unicode / 数字 / 十六进制 / 百分号 / 重复文本，4 种字典，全部 5 种校验位数和 maxLength 0 / 1 / 64，含编码器拒绝、单字符损坏、截断、追加、带魔数随机串、错字典），`python3 tools/diff.py corpus.jsonl` 按四个级别比对（`make diff`）；其中 600 轮的一份冻结在 `conformance/corpus.v1.jsonl`，任何实现都可以直接拿去跑，不需要 Node：

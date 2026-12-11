@@ -636,6 +636,11 @@ In addition, the 62 cases of `js/conformance.test.js` consume `conformance/vecto
 data the Python side runs. They are not counted in the table above because that is a cross-language
 fixture rather than a JavaScript-specific test.
 
+All of the above runs on every push: the JavaScript suite on Node 20/22/24 on Linux and on Node 22
+on Windows and macOS, the Python suite on 3.9 through 3.15, and the cross-language comparison on
+both the frozen corpus and a freshly generated 24264-case one. Character-identical output across
+operating systems is something this format promises, so it is tested rather than assumed.
+
 To make all this testable, the reference implementation exposes code table construction as a pure
 function `buildTables(spec, otherChars)`, keeps parsing separate from emission (`parse` returns the
 token sequence and the total bit count, which the oracle compares against), and exports the
