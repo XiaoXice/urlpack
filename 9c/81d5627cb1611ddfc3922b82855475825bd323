@@ -1,0 +1,21 @@
+spec/SPEC.md
+  s_883771e5285e43::t_f1a7405b12e755 639-643
+spec/SPEC.zh-CN.md
+  s_883771e5285e43::t_8959b8f6c8bf90 382-383
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612110018.113",
+  "base_commit_sha": "9c81d5627cb1611ddfc3922b82855475825bd323",
+  "prompts": {},
+  "sessions": {
+    "s_883771e5285e43": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_883771e5285e43",
+        "model": "unknown"
+      },
+      "human_author": "XiaoXice <liangxiao0991@gmail.com>"
+    }
+  }
+}
