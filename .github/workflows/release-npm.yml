@@ -1,7 +1,18 @@
 name: Release npm
 
-# 推一个 js-v<版本> 的 tag 就发布 js/ 下的包，例如：
+# 推一个 js-v<版本> 的 tag 就把 js/ 下的包推到 npm 的暂存区，例如：
 #   git tag js-v1.0.1 && git push origin js-v1.0.1
+#
+# 两件事和「直接 npm publish」不一样：
+#
+# 1. 用的是 staged publishing：CI 只负责 npm stage publish，版本不会立刻上线，
+#    要由维护者带 2FA 批准（npmjs.com 的 Staged Packages 页，或 npm stage approve <stage-id>）。
+#    2026-09-03 之后新建的 trusted publisher 默认就只给 stage-publish 权限，直接 npm publish 会被拒。
+#
+# 2. 认证方式自动二选一：
+#    - 仓库里配了 NPM_TOKEN secret  -> 用它（给还没配 trusted publisher 的新包做首发用）
+#    - 没配                        -> 走 trusted publisher 的 OIDC，不需要任何长期 token
+#    首发完成、trusted publisher 配好之后，把 NPM_TOKEN secret 删掉就自动切到 OIDC。
 on:
   push:
     tags: ['js-v*']
@@ -13,23 +24,24 @@ jobs:
   ci:
     uses: ./.github/workflows/ci.yml
 
-  publish:
+  stage:
     needs: ci
     runs-on: ubuntu-latest
-    environment: npm            # 在仓库设置里给这个 environment 加审批人，就能人工把关每次发布
+    environment: npm            # 可选的第二道闸：给这个 environment 加审批人，连暂存都要先过人
     permissions:
       contents: write           # 建 GitHub Release
-      id-token: write           # npm trusted publishing + provenance 的 OIDC 凭证
+      id-token: write           # trusted publishing + provenance 的 OIDC 凭证
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'    # trusted publishing 要求 npm >= 11.5.1 且 Node >= 22.14.0
           registry-url: 'https://registry.npmjs.org'
           cache: npm
           cache-dependency-path: js/package-lock.json
 
       - name: tag 与 package.json 的版本必须一致
+        id: version
         run: |
           TAG="${GITHUB_REF_NAME#js-v}"
           PKG="$(node -p "require('./js/package.json').version")"
@@ -38,21 +50,60 @@ jobs:
             exit 1
           fi
           echo "version=$PKG" >> "$GITHUB_OUTPUT"
-        id: version
 
       - run: npm ci
         working-directory: js
 
-      # npm 的 trusted publishing 需要 npm >= 11.5.1；同时它也是 provenance 的前提
+      # staged publishing 要求 npm >= 11.15.0
       - run: npm install -g npm@latest
 
-      # 前提：在 npmjs.com 的包设置里把本仓库 + 本工作流配成 trusted publisher。
-      # 这样不需要任何长期 token。若改用传统方式，在下面加：
-      #   env:
-      #     NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-      - name: npm publish
-        run: npm publish
+      # secrets 上下文不能用在 if: 里，所以先在这一步把「有没有 token」变成普通输出
+      - name: 选择认证方式
+        id: auth
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -n "$NPM_TOKEN" ]; then
+            echo "mode=token" >> "$GITHUB_OUTPUT"
+            echo "::notice::用 NPM_TOKEN 认证。trusted publisher 配好之后删掉这个 secret 就会自动改走 OIDC。"
+          else
+            echo "mode=oidc" >> "$GITHUB_OUTPUT"
+            echo "::notice::没有 NPM_TOKEN，走 trusted publisher 的 OIDC。"
+          fi
+
+      - name: npm stage publish (trusted publisher / OIDC)
+        if: steps.auth.outputs.mode == 'oidc'
+        run: npm stage publish --access public --provenance
         working-directory: js
+
+      - name: npm stage publish (NPM_TOKEN)
+        if: steps.auth.outputs.mode == 'token'
+        run: npm stage publish --access public --provenance
+        working-directory: js
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: 把 stage id 写进任务摘要
+        if: always()
+        working-directory: js
+        run: |
+          {
+            echo "## npm 版本已暂存，等待批准"
+            echo
+            echo '`urlpack@${{ steps.version.outputs.version }}` 已经推到 npm 暂存区，但还没上线。'
+            echo "认证方式：\`${{ steps.auth.outputs.mode }}\`"
+            echo
+            echo "维护者二选一批准（都需要 2FA）："
+            echo
+            echo '- npmjs.com → `urlpack` → **Staged Packages** → Approve'
+            echo '- 本地 `npm stage approve <stage-id>`'
+            echo
+            echo '### 当前暂存的版本'
+            echo
+            echo '```json'
+            npm stage list urlpack --json 2>&1 || echo '(npm stage list 失败，去 npmjs.com 的 Staged Packages 页看)'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: GitHub Release
         env:
@@ -60,4 +111,5 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" \
             --title "urlpack (npm) v${{ steps.version.outputs.version }}" \
+            --notes "npm 上的这一版处于暂存状态，需维护者带 2FA 批准后才会上线。" \
             --generate-notes

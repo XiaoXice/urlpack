@@ -25,7 +25,9 @@ Repository and tooling only — no change to either implementation's output.
 - `python/pyproject.toml`: the Python implementation is now installable from PyPI.
 - CI on every push and pull request: both implementations across their supported versions, the
   JavaScript one also on Windows and macOS, plus cross-language conformance and packaging checks.
-- Tag-triggered release workflows for npm and PyPI, publishing via OIDC trusted publishing.
+- Tag-triggered release workflows for npm and PyPI, authenticated by OIDC trusted publishing. The
+  npm side uses staged publishing: CI stages the version and a maintainer approves it with 2FA
+  before it goes live.
 
 ### Changed
 
