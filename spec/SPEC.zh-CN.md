@@ -2,6 +2,8 @@
 
 版本：Wire Format v1 · 编码器 canonical-1 · 2026-12-10
 
+*英文版见 [SPEC.md](SPEC.md)。两份内容应当一致；若有出入，以英文版为准（第三方实现者读的是那一份），并请提 issue。*
+
 本文件由规范文档导出，与 `js/urlpack.js` 1.0.0 对应；附录 A 的测试向量同时以机器可读的形式放在 `conformance/vectors.json`，由 `js/conformance.test.js` 和 `python/tests/test_conformance.py` 各自逐条校验。
 
 ## 1. 引言
