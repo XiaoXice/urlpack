@@ -1,0 +1,10 @@
+node_modules/
+coverage/
+dist/
+build/
+*.egg-info/
+.venv/
+__pycache__/
+*.pyc
+*.tgz
+.DS_Store

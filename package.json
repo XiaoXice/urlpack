@@ -1,0 +1,21 @@
+{
+  "name": "urlpack",
+  "version": "1.0.0",
+  "description": "URL-oriented string compressor with base64url output and an append-only dictionary (pure ES5, zero dependencies)",
+  "main": "urlpack.js",
+  "license": "MIT",
+  "files": [
+    "urlpack.js",
+    "urlpack.py",
+    "SPEC.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "c8 --100 --include urlpack.js --reporter text --reporter text-summary node --test urlpack.test.js",
+    "diff": "node diff_corpus.js 2026 > corpus.jsonl && python3 urlpack_diff.py corpus.jsonl"
+  },
+  "devDependencies": {
+    "c8": "^10.1.3"
+  }
+}
