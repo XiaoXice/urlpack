@@ -1,0 +1,51 @@
+.github/ISSUE_TEMPLATE/bug_report.yml
+  s_7de53af62c1c51::t_3ddb7cd5280df5 1-50
+.github/ISSUE_TEMPLATE/new_implementation.yml
+  s_7de53af62c1c51::t_0f1ee3d13d1d7d 1-36
+.github/dependabot.yml
+  s_7de53af62c1c51::t_339ca028c15ba2 1-22
+.github/pull_request_template.md
+  s_7de53af62c1c51::t_5d910c58e069b8 1-16
+.github/workflows/ci.yml
+  s_7de53af62c1c51::t_327a4cdac20727 1-112
+.github/workflows/release-npm.yml
+  s_7de53af62c1c51::t_a9327d855a99fb 1-63
+.github/workflows/release-pypi.yml
+  s_7de53af62c1c51::t_f70f4c9545d2ea 1-74
+CHANGELOG.md
+  s_7de53af62c1c51::t_faedadfbfa62d9 1-43
+CONTRIBUTING.md
+  s_7de53af62c1c51::t_aeb0ca98a632bd 1-98
+Makefile
+  s_7de53af62c1c51::t_764feda4649cbb 1-41
+README.md
+  s_7de53af62c1c51::t_a26bac0129aa39 1-99
+README.zh-CN.md
+  s_7de53af62c1c51::t_d660cd558864a2 3-10,13,18,23-24,27,31-32,51-68,73-74,85,89,91,93,96-116,118,123-125,128,132
+SECURITY.md
+  s_7de53af62c1c51::t_46f4ac7f2527d9 1-46
+conformance/README.md
+  s_7de53af62c1c51::t_cb301050088e14 1-108
+js/package.json
+  s_7de53af62c1c51::t_6b932fae9dc3b2 27
+python/README.md
+  s_7de53af62c1c51::t_16df7fe43538df 68
+spec/SPEC.zh-CN.md
+  s_7de53af62c1c51::t_0e84d8919fbd4d 5,364,376-378,382,393,397
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612110018.113",
+  "base_commit_sha": "dfaa68cf9e36d9b11bc3300b7b1aa3a97dead364",
+  "prompts": {},
+  "sessions": {
+    "s_7de53af62c1c51": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_7de53af62c1c51",
+        "model": "unknown"
+      },
+      "human_author": "XiaoXice <liangxiao0991@gmail.com>"
+    }
+  }
+}
