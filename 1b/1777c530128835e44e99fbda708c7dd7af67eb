@@ -1,0 +1,23 @@
+tools/diff.py
+  s_084488b8cf1ec1::t_e95f5b01a5196e 3-4,14,18-19,34,39,43-46
+tools/gen_corpus.js
+  s_084488b8cf1ec1::t_38a0ed76bb7384 3-11,13,25-27,61,64-65,70,84,88,90-91,93-94
+tools/gen_vectors.js
+  s_084488b8cf1ec1::t_6c176e0fe8e568 1-159
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612110018.113",
+  "base_commit_sha": "1b1777c530128835e44e99fbda708c7dd7af67eb",
+  "prompts": {},
+  "sessions": {
+    "s_084488b8cf1ec1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_084488b8cf1ec1",
+        "model": "unknown"
+      },
+      "human_author": "XiaoXice <liangxiao0991@gmail.com>"
+    }
+  }
+}
