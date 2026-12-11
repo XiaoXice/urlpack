@@ -1,0 +1,31 @@
+conformance/corpus.v1.jsonl
+  s_31ebb7a4828de3::t_26ab9664a9fd73 1-3656
+conformance/vectors.json
+  s_31ebb7a4828de3::t_90b0b84b7c3f5a 1-1195
+js/conformance.test.js
+  s_31ebb7a4828de3::t_eb52a2927235b9 1-70
+python/src/urlpack/__init__.py
+  s_31ebb7a4828de3::t_f9e256fe7ea268 18-19,23-25,499-524
+python/tests/conftest.py
+  s_31ebb7a4828de3::t_4682271545883a 1-5
+python/tests/test_conformance.py
+  s_31ebb7a4828de3::t_5f8904c9c1d26c 1-70
+python/tests/test_unit.py
+  s_31ebb7a4828de3::t_25a740919d61bd 1-202
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612110018.113",
+  "base_commit_sha": "d3444303b616b410e8cfc976d28d3198bfb5fce9",
+  "prompts": {},
+  "sessions": {
+    "s_31ebb7a4828de3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_31ebb7a4828de3",
+        "model": "unknown"
+      },
+      "human_author": "XiaoXice <liangxiao0991@gmail.com>"
+    }
+  }
+}
