@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-跨语言差分测试：用 urlpack.py（独立实现）对照 diff_corpus.js 生成的语料。
-  python3 urlpack_diff.py corpus.jsonl [--no-error-classes]   （与 urlpack.py 同目录）
+跨语言差分测试：用 python/ 的独立实现对照 tools/gen_corpus.js 生成的语料。
+  python3 tools/diff.py conformance/corpus.v1.jsonl [--no-error-classes]
 
 四个级别，前三个是格式兼容性要求，任何独立实现都必须满足；第四个只是参考实现之间的回归要求：
   1. Wire Conformance      解码的接受 / 拒绝结果一致（编码器对非法输入的拒绝同样一致）
@@ -11,9 +11,12 @@
 退出码 0 = 所有启用的级别全部一致。
 """
 import json
+import os
 import re
 import sys
 
+# 直接从源码树导入，无需先 pip install
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'python', 'src'))
 import urlpack
 
 
@@ -28,14 +31,19 @@ def norm_err(m):
 
 
 def main(argv):
-    path = next((a for a in argv if not a.startswith('--')), 'corpus.jsonl')
+    path = next((a for a in argv if not a.startswith('--')), 'conformance/corpus.v1.jsonl')
     check_classes = '--no-error-classes' not in argv
     counts = {'wire': 0, 'semantic': 0, 'canonical': 0, 'error-class': 0}
     fails = {'wire': [], 'semantic': [], 'canonical': [], 'error-class': []}
 
+    dicts = []
     with open(path, encoding='utf-8') as f:
         for line_no, line in enumerate(f, 1):
             case = json.loads(line)
+            if case['kind'] == 'meta':          # 首行：字典表，用例按下标引用
+                dicts = case['dicts']
+                continue
+            case['dict'] = dicts[case['dictId']]
             o = opts_of(case['opts'])
             if case['kind'] == 'compress':
                 try:

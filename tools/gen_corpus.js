@@ -1,13 +1,16 @@
 'use strict';
 /**
- * 生成跨语言差分语料（JSON Lines，写到 stdout）：
- *   {"kind":"compress","dict":D,"opts":O,"text":T,"packed":P|null,"error":E|null}
- *                                                                     JS 规范编码器的输出（或拒绝），Python 必须逐字节相同（或同样拒绝）
- *   {"kind":"decode","dict":D,"opts":O,"packed":P,"text":T|null,"error":E|null}
- *                                                                     JS 解码器对（可能损坏的）密文的判定，Python 必须一致
- * 用法: node diff_corpus.js [seed] > corpus.jsonl
+ * 生成跨语言差分语料（JSON Lines，写到 stdout）。第一行是 meta，之后每行一个用例：
+ *   {"kind":"meta","seed":S,"rounds":N,"dicts":[D0,D1,...]}        字典只在这里出现一次，用例按下标引用
+ *   {"kind":"compress","dictId":I,"opts":O,"text":T,"packed":P|null,"error":E|null}
+ *                                                                  JS 规范编码器的输出（或拒绝），其他实现必须逐字符相同（或同样拒绝）
+ *   {"kind":"decode","dictId":I,"opts":O,"packed":P,"text":T|null,"error":E|null}
+ *                                                                  JS 解码器对（可能损坏的）密文的判定，其他实现必须一致
+ * 用法: node tools/gen_corpus.js [seed] [rounds] > corpus.jsonl
+ *
+ * 固定种子 + 固定轮数 => 逐字节可复现；conformance/corpus.v1.jsonl 就是 seed=2026 rounds=600 的冻结产物。
  */
-const UrlPack = require('./urlpack.js');
+const UrlPack = require('../js/urlpack.js');
 
 function rng(seed) {
   let a = seed >>> 0;
@@ -19,7 +22,9 @@ function rng(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-const r = rng(parseInt(process.argv[2] || '2026', 10));
+const seed = parseInt(process.argv[2] || '2026', 10);
+const rounds = parseInt(process.argv[3] || '4000', 10);
+const r = rng(seed);
 const pick = arr => arr[Math.floor(r() * arr.length)];
 const URL_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~:/?#[]@!$&'()*+,;=%";
 const WORDS = ['https://', 'http://', 'www.', 'example', 'shop', 'api', '.com', '.cn', '.org', '/', '?', '&', '=', 'id', 'page', 'q',
@@ -53,15 +58,16 @@ function genText() {
 
 const out = [];
 const emit = o => out.push(JSON.stringify(o));
+emit({ kind: 'meta', formatVersion: UrlPack.FORMAT_VERSION, encoderRevision: UrlPack.ENCODER_REVISION, seed, rounds, dicts: DICTS });
 
 // 1) 压缩差分
-for (let t = 0; t < 4000; t++) {
-  const dict = pick(DICTS), opts = pick(OPTS);
+for (let t = 0; t < rounds; t++) {
+  const dictId = Math.floor(r() * DICTS.length), dict = DICTS[dictId], opts = pick(OPTS);
   const text = genText();
   const c = UrlPack.create(dict, opts);
   let packed = null, cerr = null;
   try { packed = c.compress(text); } catch (e) { cerr = normErr(e); }
-  emit({ kind: 'compress', dict, opts, text, packed, error: cerr });   // 编码器的拒绝（maxLength）也要两端一致
+  emit({ kind: 'compress', dictId, opts, text, packed, error: cerr });   // 编码器的拒绝（maxLength）也要两端一致
   if (packed === null) continue;
   // 2) 解码差分：正确密文、单字符损坏、截断、追加、随机带魔数串
   const variants = [packed];
@@ -75,16 +81,16 @@ for (let t = 0; t < 4000; t++) {
   for (const p of variants) {
     let text2 = null, error = null;
     try { text2 = c.decompress(p); } catch (e) { error = normErr(e); }
-    emit({ kind: 'decode', dict, opts, packed: p, text: text2, error });
+    emit({ kind: 'decode', dictId, opts, packed: p, text: text2, error });
   }
 }
 // 3) 用错字典解码（索引越界 / 校验和不匹配）
-for (let t = 0; t < 300; t++) {
+for (let t = 0; t < Math.max(1, Math.round(rounds * 0.075)); t++) {
   const text = structured();
-  const a = pick(DICTS), b = pick(DICTS);
-  const packed = UrlPack.create(a).compress(text);
+  const ai = Math.floor(r() * DICTS.length), bi = Math.floor(r() * DICTS.length);
+  const packed = UrlPack.create(DICTS[ai]).compress(text);
   let text2 = null, error = null;
-  try { text2 = UrlPack.create(b).decompress(packed); } catch (e) { error = normErr(e); }
-  emit({ kind: 'decode', dict: b, opts: {}, packed, text: text2, error });
+  try { text2 = UrlPack.create(DICTS[bi]).decompress(packed); } catch (e) { error = normErr(e); }
+  emit({ kind: 'decode', dictId: bi, opts: {}, packed, text: text2, error });
 }
 process.stdout.write(out.join('\n') + '\n');
