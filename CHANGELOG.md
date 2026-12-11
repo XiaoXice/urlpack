@@ -6,40 +6,37 @@ would require a new magic character, not a version bump here.
 
 Tags are prefixed per package: `js-v1.0.1` releases the npm package, `py-v1.0.1` the PyPI package.
 
-## Unreleased
+## 1.0.0 — 2026-12-11
 
-Repository and tooling only — no change to either implementation's output.
+First public release of both packages. Wire Format v1, encoder revision `canonical-1`, frozen.
 
-### Added
+### Format and implementations
+
+- JavaScript reference implementation: single-file UMD, pure ES5, zero dependencies, with
+  TypeScript definitions. 60 tests under a hard 100% statement/branch/function/line coverage floor,
+  including an optimality oracle written independently from the specification text, a round trip of
+  all 65536 code units, and exhaustive single-character corruption.
+- Python implementation, written independently from the same specification, zero dependencies.
+  135 tests that depend on neither Node nor the shared fixture.
+- `spec/SPEC.md` (English) and `spec/SPEC.zh-CN.md` (Chinese): the normative format specification,
+  including Known-Answer vectors.
+
+### Cross-language conformance
 
 - `conformance/vectors.json`: language-neutral Known-Answer vectors (36 accept, 22 reject), with
   plaintext as UTF-16 code unit arrays so lone surrogates survive any language's JSON library.
   Generated from the specification by `tools/gen_vectors.js`, which refuses to write the file
   unless the reference implementation reproduces every expected ciphertext.
-- `conformance/corpus.v1.jsonl`: 3656 frozen differential cases, so the cross-language comparison
-  has a reproducible baseline that needs no Node to consume.
-- `python/tests/`: 135 Python-side tests that depend on neither Node nor the shared fixture.
-- Python API parity: `is_packed()`, `is_canonical()`, `FORMAT_VERSION`, `ENCODER_REVISION`,
-  `MAX_DICT`, `__version__`, `__all__`.
-- TypeScript definitions (`js/index.d.ts`), shipped with the npm package.
-- `python/pyproject.toml`: the Python implementation is now installable from PyPI.
+- `conformance/corpus.v1.jsonl`: 3656 frozen differential cases, a reproducible baseline that can
+  be consumed without Node.
+- `tools/diff.py` compares any implementation at four levels: Wire, Semantic, Canonical and
+  Error-class. Current status: 0 mismatches at every level.
+
+### Packaging and CI
+
+- Published as `urlpack` on both npm and PyPI.
 - CI on every push and pull request: both implementations across their supported versions, the
   JavaScript one also on Windows and macOS, plus cross-language conformance and packaging checks.
-- Tag-triggered release workflows for npm and PyPI, authenticated by OIDC trusted publishing. The
-  npm side uses staged publishing: CI stages the version and a maintainer approves it with 2FA
-  before it goes live.
-
-### Changed
-
-- Repository restructured into `js/`, `python/`, `spec/`, `conformance/` and `tools/`.
-- `tools/gen_corpus.js` emits dictionaries once in a leading meta record instead of inlining them
-  on every line, and takes a rounds argument. The generated cases are unchanged for a given seed.
-- Documentation is now English first; the Chinese originals live alongside as `*.zh-CN.md`.
-
-## 1.0.0
-
-Initial release. Wire Format v1, encoder revision `canonical-1`, frozen.
-
-- JavaScript reference implementation: single-file UMD, pure ES5, zero dependencies.
-- Python implementation written independently from the specification.
-- `SPEC.md`: normative format specification with Known-Answer vectors.
+- Tag-triggered release workflows authenticated by OIDC trusted publishing. The npm side uses
+  staged publishing: CI stages the version and a maintainer approves it with 2FA before it goes
+  live.
