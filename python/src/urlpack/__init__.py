@@ -15,9 +15,14 @@ decompress(compress(s)) == s —— Python 把 '\\ud83d\\ude00'（两个代理�
 """
 import struct
 
+__version__ = '1.0.0'
+
 ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
 ALPHA_REV = {ord(ch): i for i, ch in enumerate(ALPHABET)}
 MAGIC = 'U'
+FORMAT_VERSION = 1              # 位流格式版本（与 MAGIC 一一对应）
+ENCODER_REVISION = 'canonical-1'  # 规范编码器修订号（带外管理，不进入密文）
+MAX_DICT = 256
 
 T_DICT, T_COPY, T_OTHER, T_ESC, T_EOS, T_PCTU, T_RUN = 256, 257, 258, 259, 260, 261, 262
 CODE_SPEC = [
@@ -491,3 +496,29 @@ def decompress(packed, dict_=None, checksum_bits=12, max_length=MAX_LENGTH_DEFAU
             if r.acc != 0 or r.pos != len(packed):
                 raise UrlPackError('trailing garbage')
             return from_units(out)
+
+
+def is_packed(packed, dict_=None, checksum_bits=12, max_length=MAX_LENGTH_DEFAULT):
+    """packed 能否按这套配置（字典、校验位数、长度上限）解码。"""
+    try:
+        decompress(packed, dict_, checksum_bits, max_length)
+        return True
+    except UrlPackError:
+        return False
+
+
+def is_canonical(packed, dict_=None, checksum_bits=12, max_length=MAX_LENGTH_DEFAULT):
+    """packed 是否恰好是这套配置下规范编码器的输出（比 is_packed 更强：会完整解压再压回去）。"""
+    try:
+        text = decompress(packed, dict_, checksum_bits, max_length)
+        return compress(text, dict_, checksum_bits, max_length) == packed
+    except UrlPackError:
+        return False
+
+
+__all__ = [
+    'compress', 'decompress', 'is_packed', 'is_canonical',
+    'to_units', 'from_units', 'UrlPackError',
+    'ALPHABET', 'MAGIC', 'FORMAT_VERSION', 'ENCODER_REVISION', 'MAX_DICT', 'MAX_LENGTH_DEFAULT',
+    '__version__',
+]
