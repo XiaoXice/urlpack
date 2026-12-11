@@ -1,0 +1,23 @@
+.github/workflows/release-npm.yml
+  s_0defa594307563::t_73bbd0dbcfa6dc 3,5-15,27,30,33,38,44,57,60-76,79-107,114
+CHANGELOG.md
+  s_0defa594307563::t_069c125083736a 28-30
+CONTRIBUTING.md
+  s_0defa594307563::t_f1afbd5c34dd70 80,82,84-86,88-140
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612110018.113",
+  "base_commit_sha": "a59e1a2e0f2a8041c9cbf2552a44970afcc5c17d",
+  "prompts": {},
+  "sessions": {
+    "s_0defa594307563": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_0defa594307563",
+        "model": "unknown"
+      },
+      "human_author": "XiaoXice <liangxiao0991@gmail.com>"
+    }
+  }
+}
