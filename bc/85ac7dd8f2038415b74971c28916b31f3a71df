@@ -1,0 +1,35 @@
+js/LICENSE
+  s_3dc3ef843e4879::t_38d36f2c2204b2 1-21
+js/README.md
+  s_3dc3ef843e4879::t_f2d6d077fecdbf 1-91
+js/index.d.ts
+  s_3dc3ef843e4879::t_006d9f246a670c 1-63
+js/package-lock.json
+  s_3dc3ef843e4879::t_fbb873abdff3a9 1-1092
+js/package.json
+  s_3dc3ef843e4879::t_db6673f304b0e6 5-25,27-36,39,43-50,52-53
+python/LICENSE
+  s_3dc3ef843e4879::t_516e80f6f84e2f 1-21
+python/README.md
+  s_3dc3ef843e4879::t_251700e0c67b2e 1-90
+python/pyproject.toml
+  s_3dc3ef843e4879::t_fc52fe7ed43647 1-52
+ruff.toml
+  s_3dc3ef843e4879::t_7fc1cca9b9a72a 1-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612110018.113",
+  "base_commit_sha": "bc85ac7dd8f2038415b74971c28916b31f3a71df",
+  "prompts": {},
+  "sessions": {
+    "s_3dc3ef843e4879": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_3dc3ef843e4879",
+        "model": "unknown"
+      },
+      "human_author": "XiaoXice <liangxiao0991@gmail.com>"
+    }
+  }
+}
