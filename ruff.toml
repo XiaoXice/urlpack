@@ -1,0 +1,22 @@
+# 覆盖 python/ 与 tools/ 下的全部 Python 代码
+line-length = 140
+target-version = "py39"
+
+[lint]
+# 只开确实能抓到问题的规则组：pyflakes(F)、pycodestyle(E/W)、isort(I)、bugbear(B)、
+# 可执行位(EXE) 和失效 noqa(RUF100)。
+# 不开 UP：实现要兼容 Python 3.9，% 格式化是刻意的。
+# 不开 RUF001/002/003：它们把中文注释里的全角标点当成"歧义字符"。
+select = ["E", "F", "W", "I", "B", "EXE", "RUF100"]
+ignore = [
+  # 下面几条是 python/src/urlpack 刻意的风格：它按规范逐段对照参考实现书写，
+  # 紧凑的单行分支和短变量名是为了和 SPEC / urlpack.js 的结构一一对上。
+  "E701",  # 单行 if/else
+  "E702",  # 分号分隔的多语句
+  "E741",  # 变量名 l（= length，与规范同名）
+  "B007",  # for j in range(n) 只用来计数
+  "B023",  # relax/relax_run 这类闭包在同一轮迭代内调用完毕，不会捕获到后续的循环变量：误报
+]
+
+[lint.isort]
+known-first-party = ["urlpack"]

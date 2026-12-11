@@ -1,0 +1,52 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "urlpack"
+dynamic = ["version"]
+description = "URL-oriented string compressor with base64url output and an append-only dictionary (zero dependencies)"
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "XiaoXice", email = "liangxiao0991@gmail.com" }]
+keywords = ["url", "compression", "base64url", "shortener", "codec", "lz77"]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Internet :: WWW/HTTP",
+  "Topic :: System :: Archiving :: Compression",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0", "ruff>=0.6"]
+
+[project.urls]
+Homepage = "https://github.com/XiaoXice/urlpack"
+Repository = "https://github.com/XiaoXice/urlpack"
+Specification = "https://github.com/XiaoXice/urlpack/blob/main/spec/SPEC.md"
+Issues = "https://github.com/XiaoXice/urlpack/issues"
+Changelog = "https://github.com/XiaoXice/urlpack/blob/main/CHANGELOG.md"
+
+[tool.hatch.version]
+path = "src/urlpack/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/urlpack"]
+
+[tool.hatch.build.targets.sdist]
+# 测试要读仓库里的 conformance/vectors.json，打进 sdist 也跑不了，所以只发实现本体
+include = ["src", "README.md", "LICENSE"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

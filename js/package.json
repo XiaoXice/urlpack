@@ -2,18 +2,55 @@
   "name": "urlpack",
   "version": "1.0.0",
   "description": "URL-oriented string compressor with base64url output and an append-only dictionary (pure ES5, zero dependencies)",
-  "main": "urlpack.js",
+  "keywords": [
+    "url",
+    "compression",
+    "compressor",
+    "base64url",
+    "shortener",
+    "querystring",
+    "codec",
+    "lz77",
+    "es5",
+    "zero-dependency"
+  ],
+  "homepage": "https://github.com/XiaoXice/urlpack#readme",
+  "bugs": {
+    "url": "https://github.com/XiaoXice/urlpack/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/XiaoXice/urlpack.git",
+    "directory": "js"
+  },
   "license": "MIT",
+  "author": "XiaoXice <liangxiao0991@gmail.com>",
+  "main": "urlpack.js",
+  "types": "index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./urlpack.js"
+    },
+    "./package.json": "./package.json"
+  },
   "files": [
     "urlpack.js",
-    "urlpack.py",
-    "SPEC.md",
+    "index.d.ts",
     "README.md",
     "LICENSE"
   ],
+  "engines": {
+    "node": ">=12"
+  },
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "scripts": {
-    "test": "c8 --100 --include urlpack.js --reporter text --reporter text-summary node --test urlpack.test.js",
-    "diff": "node diff_corpus.js 2026 > corpus.jsonl && python3 urlpack_diff.py corpus.jsonl"
+    "test": "c8 --100 --include urlpack.js --reporter text --reporter text-summary node --test urlpack.test.js conformance.test.js",
+    "test:quick": "node --test urlpack.test.js conformance.test.js"
   },
   "devDependencies": {
     "c8": "^10.1.3"
