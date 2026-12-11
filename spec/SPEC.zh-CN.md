@@ -2,7 +2,7 @@
 
 版本：Wire Format v1 · 编码器 canonical-1 · 2026-12-10
 
-本文件由规范文档导出，与 `urlpack.js` 1.0.0 对应；规范中的测试向量由 `urlpack.test.js` 的 A 组逐条校验。
+本文件由规范文档导出，与 `js/urlpack.js` 1.0.0 对应；附录 A 的测试向量同时以机器可读的形式放在 `conformance/vectors.json`，由 `js/conformance.test.js` 和 `python/tests/test_conformance.py` 各自逐条校验。
 
 ## 1. 引言
 
@@ -361,7 +361,7 @@ v1 的 MAGIC 是 `U`，它只标识位流格式。规范编码器修订号不在
 
 ## 附录 B. 参考实现与测试覆盖
 
-参考实现是 `urlpack.js`（单文件 UMD，无依赖），测试是 `urlpack.test.js`（Node 内置 `node:test`），`npm test` 用 c8 强制要求语句、分支、函数、行四项覆盖率均为 100%，低于即失败。代码覆盖率不能代替算法性质验证，所以 F 组另有独立于实现的 Oracle 和穷举测试。
+参考实现是 `js/urlpack.js`（单文件 UMD，无依赖），测试是 `js/urlpack.test.js`（Node 内置 `node:test`），`npm test` 用 c8 强制要求语句、分支、函数、行四项覆盖率均为 100%，低于即失败。代码覆盖率不能代替算法性质验证，所以 F 组另有独立于实现的 Oracle 和穷举测试。
 
 | 测试组 | 内容 | 用例数 |
 | --- | --- | --- |
@@ -373,11 +373,13 @@ v1 的 MAGIC 是 `U`，它只标识位流格式。规范编码器修订号不在
 | F 算法性质 | 精确最优性 Oracle（独立于实现、按规范文本重写成本模型与候选谓词的全候选 DP，1500 条随机短串 + 7 条构造串，成本必须相等）、审查反例（含 ASCII 的 U16 运行可解但非规范）、等价编码损坏（\`U9yEjT\_fJ\` → \`U92EjT\_fJ\` 同明文，isCanonical 区分）、零收益字典项平局、\_internals 副本不影响编解码、全部 65536 个码元往返、穷举单字符损坏（11 个样本漏检率 ≤ 1%）、错配字典（同长不同内容 / 相似 / 重排）、随机位流 fuzzing（只允许已知错误）、性能回归（重复 / 周期 / 数字 / 长运行不超过随机输入的 5 倍） | 10 |
 | G 加载胶水 | AMD、全局变量、无 globalThis 回退（在 vm 中运行，因此这 5 行在覆盖统计中标记为忽略）；源码扫描不含 ES2015+ 的 API 与语法；在只有 ES5 全局对象（Math、Error、String、Array）的 vm 上下文中完整往返且输出一致 | 5 |
 
-合计 60 个用例，不插桩约 4 秒。覆盖率报告：语句 652/652，分支 300/300，函数 49/49，行 652/652。
+合计 60 个用例，不插桩约 4 秒。覆盖率报告：语句 652/652，分支 306/306，函数 49/49，行 652/652。
+
+此外 `js/conformance.test.js` 的 62 个用例消费 `conformance/vectors.json`，与 Python 侧跑的是同一批数据；它不计入上表，因为那是跨语言 fixture，不是 JS 专有的测试。
 
 为达到可测试性，参考实现把码表构建做成纯函数 buildTables(spec, otherChars)，把解析与发出分开（parse 返回 token 序列和总位数，Oracle 据此比对），并通过 `_internals` 导出位流读写器、哈希、校验和、成本函数等；`_internals` 不是稳定 API。
 
-跨语言差分：`urlpack.py` 是只按本规范文本编写的独立 Python 实现（解码器 + canonical-1 编码器，不含 LCP 续算等优化；参数校验比 JS 更严，往返语义以 UTF-16 码元序列相等为准，因为 Python 把代理对和对应码点视为不同字符串）。`node diff_corpus.js > corpus.jsonl` 用 JS 参考实现生成语料（随机 URL / Unicode / 数字 / 十六进制 / 百分号 / 重复文本，4 种字典，全部 5 种校验位数和 maxLength 0 / 1 / 64，含编码器拒绝、单字符损坏、截断、追加、带魔数随机串、错字典），`python3 urlpack_diff.py corpus.jsonl` 按四个级别比对（`npm run diff`）：
+跨语言差分：`python/src/urlpack/__init__.py` 是只按本规范文本编写的独立 Python 实现（解码器 + canonical-1 编码器，不含 LCP 续算等优化；参数校验比 JS 更严，往返语义以 UTF-16 码元序列相等为准，因为 Python 把代理对和对应码点视为不同字符串）。`node tools/gen_corpus.js > corpus.jsonl` 用 JS 参考实现生成语料（随机 URL / Unicode / 数字 / 十六进制 / 百分号 / 重复文本，4 种字典，全部 5 种校验位数和 maxLength 0 / 1 / 64，含编码器拒绝、单字符损坏、截断、追加、带魔数随机串、错字典），`python3 tools/diff.py corpus.jsonl` 按四个级别比对（`make diff`）；其中 600 轮的一份冻结在 `conformance/corpus.v1.jsonl`，任何实现都可以直接拿去跑，不需要 Node：
 
 | 级别 | 要求 | 性质 |
 | --- | --- | --- |
@@ -388,8 +390,8 @@ v1 的 MAGIC 是 `U`，它只标识位流格式。规范编码器修订号不在
 
 两个种子实测：Wire 48 871、Semantic 8 232、Canonical 5 753、Error-class 34 886 条，均 0 条不一致。这一过程找到了一个规范上容易踩的坑：码元 U+0100–U+0106 的值与控制 token 的内部编号重合，实现必须先按“是否 < 128”区分字面量和 token，附录 A 为此增加了一条向量。
 
-发布：`package.json` 用 files 白名单只打包 `urlpack.js`、`urlpack.py`、README、LICENSE（npm 包约 16 KB）；语料、覆盖率报告和 Python 缓存由 `.gitignore` 排除。
+发布：npm 包用 files 白名单只打包 `urlpack.js`、`index.d.ts`、README、LICENSE（约 15 KB）；Python 包由 `python/pyproject.toml` 打成 wheel + sdist。两者版本独立，分别由 `js-v*` 和 `py-v*` 的 tag 触发发布。
 
 尚未做的：未参与设计的真实 URL 语料上的压缩率回归；在真实的旧版 ES5 引擎上运行（现有 ES5 测试仍在 V8 上运行）。两者都不影响格式冻结。
 
-运行方式：`npm install` 后 `npm test`；不装 c8 时 `node --test urlpack.test.js` 只跑用例不统计覆盖。
+运行方式：仓库根目录 `make test` 跑全部；只跑 JS 时 `cd js && npm ci && npm test`，不装 c8 时 `node --test urlpack.test.js conformance.test.js` 只跑用例不统计覆盖；只跑 Python 时 `cd python && pytest -q`。

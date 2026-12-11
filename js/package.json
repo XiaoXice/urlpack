@@ -24,6 +24,7 @@
     "directory": "js"
   },
   "license": "MIT",
+  "type": "commonjs",
   "author": "XiaoXice <liangxiao0991@gmail.com>",
   "main": "urlpack.js",
   "types": "index.d.ts",

@@ -1,0 +1,63 @@
+name: Release npm
+
+# 推一个 js-v<版本> 的 tag 就发布 js/ 下的包，例如：
+#   git tag js-v1.0.1 && git push origin js-v1.0.1
+on:
+  push:
+    tags: ['js-v*']
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: ci
+    runs-on: ubuntu-latest
+    environment: npm            # 在仓库设置里给这个 environment 加审批人，就能人工把关每次发布
+    permissions:
+      contents: write           # 建 GitHub Release
+      id-token: write           # npm trusted publishing + provenance 的 OIDC 凭证
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          registry-url: 'https://registry.npmjs.org'
+          cache: npm
+          cache-dependency-path: js/package-lock.json
+
+      - name: tag 与 package.json 的版本必须一致
+        run: |
+          TAG="${GITHUB_REF_NAME#js-v}"
+          PKG="$(node -p "require('./js/package.json').version")"
+          if [ "$TAG" != "$PKG" ]; then
+            echo "::error::tag 是 $TAG，但 js/package.json 写的是 $PKG"
+            exit 1
+          fi
+          echo "version=$PKG" >> "$GITHUB_OUTPUT"
+        id: version
+
+      - run: npm ci
+        working-directory: js
+
+      # npm 的 trusted publishing 需要 npm >= 11.5.1；同时它也是 provenance 的前提
+      - run: npm install -g npm@latest
+
+      # 前提：在 npmjs.com 的包设置里把本仓库 + 本工作流配成 trusted publisher。
+      # 这样不需要任何长期 token。若改用传统方式，在下面加：
+      #   env:
+      #     NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: npm publish
+        run: npm publish
+        working-directory: js
+
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --title "urlpack (npm) v${{ steps.version.outputs.version }}" \
+            --generate-notes

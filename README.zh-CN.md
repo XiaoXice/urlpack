@@ -1,24 +1,34 @@
 # UrlPack
 
-面向 URL 文本的字符串压缩器：输入任意字符串，输出只含 `A-Z a-z 0-9 - _` 的字符串。纯 ES5、零运行时依赖，可在任何符合 ES5 的 JS 运行时使用；附带按规范独立编写的 Python 实现。
+[![CI](https://github.com/XiaoXice/urlpack/actions/workflows/ci.yml/badge.svg)](https://github.com/XiaoXice/urlpack/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/urlpack.svg?label=npm)](https://www.npmjs.com/package/urlpack)
+[![PyPI](https://img.shields.io/pypi/v/urlpack.svg?label=PyPI)](https://pypi.org/project/urlpack/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+*[English](README.md)*
+
+面向 URL 文本的字符串压缩器：输入任意字符串，输出只含 `A-Z a-z 0-9 - _` 的字符串。
 
 - 典型 URL（20–200 字符）压缩到原长的 65–85%，带业务字典时更低；JWT、UUID、百分号编码等高熵片段用专用 RUN 编码，不会明显膨胀
-- 输出确定：同一输入、同一字典、同一配置，任何平台、任何语言的实现都得到逐字符相同的结果
+- 输出确定：同一输入、同一字典、同一配置，任何平台、任何语言的实现都得到逐字符相同的结果 —— 这一点每次提交都在 CI 里机器验证，不是口头承诺
 - 字典可追加：最多 256 条，只在末尾追加不会改变不含新条目的旧输出；旧密文永远能用新字典解
 - 可判定：魔数 + 12 位校验和 + 严格尾部检查，随机字符串被误认为合法密文的概率约 1/26 万
 - 任意 UTF-16 码元（含孤立代理项）无损往返
 
-格式已冻结为 **Wire Format v1 / 编码器 canonical-1**，详见 [SPEC.md](./SPEC.md)。
+格式已冻结为 **Wire Format v1 / 编码器 canonical-1**，详见 [spec/SPEC.zh-CN.md](spec/SPEC.zh-CN.md)。
 
 ## 安装
 
 ```sh
-npm install urlpack
+npm install urlpack      # JavaScript，纯 ES5、零依赖、自带 TypeScript 类型声明
+pip install urlpack      # Python，零依赖
 ```
 
-或直接把 `urlpack.js` 以 `<script>` 引入（全局 `UrlPack`），也支持 AMD。
+JS 也可以直接把 `js/urlpack.js` 以 `<script>` 引入（全局 `UrlPack`），同样支持 AMD。
 
 ## 用法
+
+### JavaScript
 
 ```js
 const UrlPack = require('urlpack');
@@ -38,12 +48,30 @@ codec.isCanonical(packed);    // true：恰好是本配置下规范编码器的�
 
 无状态调用：`UrlPack.compress(text, dict, opts)`、`UrlPack.decompress(packed, dict, opts)`、`UrlPack.isPacked(packed, dict, opts)`。
 
+### Python
+
+```python
+import urlpack
+
+DICT = ['https://', 'http://', 'www.', '.com/', '?utm_source=']
+
+packed = urlpack.compress('https://www.example.com/', DICT, checksum_bits=12, max_length=8192)
+urlpack.decompress(packed, DICT, checksum_bits=12, max_length=8192)
+urlpack.is_packed(packed, DICT)
+urlpack.is_canonical(packed, DICT)
+```
+
+数据模型是 UTF-16 码元：保证 `to_units(decompress(compress(s))) == to_units(s)`；代理对
+`'\ud83d\ude00'`（两个代理项）与码点 `'😀'` 密文相同，解码得到后者。参数校验比 JS 更严：`checksum_bits`
+必须是 `int`（不接受 `bool` / `float`），字典必须是 `list` 或 `tuple`。所有异常都是
+`urlpack.UrlPackError`（`ValueError` 的子类）。
+
 ### 选项
 
 | 选项 | 默认 | 说明 |
 | --- | --- | --- |
-| `checksumBits` | `12` | 校验和位数，`0 / 6 / 12 / 18 / 24`。编解码两端必须一致 |
-| `maxLength` | `16777216` | 明文长度上限（UTF-16 码元），编码和解码两端都检查，防解压炸弹。面向不可信输入建议 `8192` |
+| `checksumBits` / `checksum_bits` | `12` | 校验和位数，`0 / 6 / 12 / 18 / 24`。编解码两端必须一致 |
+| `maxLength` / `max_length` | `16777216` | 明文长度上限（UTF-16 码元），编码和解码两端都检查，防解压炸弹。面向不可信输入建议 `8192` |
 
 ### 字典规则
 
@@ -54,34 +82,51 @@ codec.isCanonical(packed);    // true：恰好是本配置下规范编码器的�
 
 ### 版本信息
 
-`UrlPack.MAGIC === 'U'`、`UrlPack.FORMAT_VERSION === 1`、`UrlPack.ENCODER_REVISION === 'canonical-1'`。密文第一个字符是魔数；位流格式改动必须换魔数，编码器改动必须换修订号。把密文用作数据库键或缓存键的部署，必须同时固定格式版本、编码器修订和字典配置。
+`MAGIC === 'U'`、`FORMAT_VERSION === 1`、`ENCODER_REVISION === 'canonical-1'`。密文第一个字符是魔数；位流格式改动必须换魔数，编码器改动必须换修订号。把密文用作数据库键或缓存键的部署，必须同时固定格式版本、编码器修订和字典配置。
 
 ### 错误
 
-所有错误都是 `Error`，消息以 `UrlPack:` 开头：魔数错误、非法字符、数据截断、各类损坏、字典条目缺失、校验和不匹配、尾部垃圾、超过 `maxLength`。解码器不会对损坏输入返回部分结果，也不会死循环。
+JS 侧所有错误都是 `Error`，消息以 `UrlPack:` 开头；Python 侧是 `UrlPackError`。覆盖：魔数错误、非法字符、数据截断、各类损坏、字典条目缺失、校验和不匹配、尾部垃圾、超过 `maxLength`。解码器不会对损坏输入返回部分结果，也不会死循环。
 
-## Python
+它不是加密，也不是完整性保护 —— 见 [SECURITY.md](SECURITY.md)，那里也写了解不可信输入时该怎么设 `maxLength`。
 
-`urlpack.py` 是按 SPEC.md 独立编写的实现（解码器 + canonical-1 编码器），用于跨语言差分验证，也可直接使用：
+## 仓库结构
 
-```python
-import urlpack
-packed = urlpack.compress('https://www.example.com/', ['https://', 'www.'], checksum_bits=12, max_length=8192)
-urlpack.decompress(packed, ['https://', 'www.'], checksum_bits=12, max_length=8192)
+```
+spec/          规范正文 —— SPEC.md（英文，面向第三方实现者）、SPEC.zh-CN.md（中文原文）
+conformance/   从规范派生的语言无关测试数据：vectors.json、corpus.v1.jsonl
+js/            JavaScript 实现      -> npm
+python/        Python 实现          -> PyPI
+tools/         差分语料生成器 + 跨语言比对
 ```
 
-数据模型是 UTF-16 码元：保证 `to_units(decompress(compress(s))) == to_units(s)`；代理对 `'😀'` 与码点 `'😀'` 密文相同，解码得到后者。
+规范是唯一事实源，实现跟着它走。跨语言共享的东西都在 `spec/` 和 `conformance/` 里，所以加第三种语言的实现不需要依赖前两种。
+
+## 跨语言一致性
+
+两个实现是按同一份规范各自独立写的，一致性由机器在四个级别上验证：
+
+| 级别 | 要求 | 谁必须满足 |
+| --- | --- | --- |
+| Wire | 接受 / 拒绝的判定一致 | 所有实现 |
+| Semantic | 解码出的 UTF-16 码元序列一致 | 所有实现 |
+| Canonical | 编码器输出逐字符一致 | 声称实现 canonical-1 的实现 |
+| Error-class | 拒绝的错误类别一致 | 只是参考实现之间的回归要求 |
+
+每次推送都会跑 36 条 Known-Answer 向量、22 条必须拒绝的输入、3656 条冻结差分语料和 24264 条新鲜生成的语料，当前状态：**四个级别全部 0 条不一致**。
+
+想用别的语言写实现？[`conformance/README.md`](conformance/README.md) 说明了 fixture 的格式，用它既不需要 Node 也不需要 Python。
 
 ## 开发
 
 ```sh
-npm install
-npm test        # node:test + c8，要求语句 / 分支 / 函数 / 行 100% 覆盖
-npm run diff    # JS 生成差分语料，Python 实现按四个一致性级别比对
+make test     # 两个实现的测试 + 冻结语料上的一致性比对
+make diff     # 现场生成 2.4 万条差分语料再比对
+make help     # 其余命令
 ```
 
-测试分七组：规范锁定（码表、Known-Answer 向量）、单元分支、编码器路径、解码器错误路径、确定性种子性质测试、算法性质（独立成本模型的最优性 Oracle、全部 65536 码元、穷举单字符损坏）、加载胶水与 ES5 兼容。
+JS 测试 122 个用例，带 100% 覆盖率硬门槛，其中包括独立于实现按规范文本重写的最优性 Oracle、全部 65536 个码元的往返、穷举单字符损坏；Python 测试 135 个用例。详见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 许可
 
-MIT，见 [LICENSE](./LICENSE)。
+MIT，见 [LICENSE](LICENSE)。

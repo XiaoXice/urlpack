@@ -65,7 +65,7 @@ encoding. The guarantee is
 urlpack.to_units(urlpack.decompress(urlpack.compress(s))) == urlpack.to_units(s)
 ```
 
-and not `decompress(compress(s)) == s` for every `str`: Python treats `'😀'` (two
+and not `decompress(compress(s)) == s` for every `str`: Python treats `'\ud83d\ude00'` (two
 surrogates) and `'😀'` (one code point) as different strings, but their UTF-16 code unit sequences
 are identical, so they compress to the same ciphertext and decode to the latter. Lone surrogates
 round-trip exactly.

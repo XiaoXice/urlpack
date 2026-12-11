@@ -1,0 +1,112 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:        # 被 release-*.yml 复用：测试没过就不发布
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  js:
+    name: JS (node ${{ matrix.node }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['20', '22', '24']
+        os: [ubuntu-latest]
+        include:            # 输出的确定性是本库的核心承诺，至少在三个平台上各验一遍
+          - { node: '22', os: windows-latest }
+          - { node: '22', os: macos-latest }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: js/package-lock.json
+      - run: npm ci
+        working-directory: js
+      - name: Test (c8 要求语句/分支/函数/行四项 100%)
+        run: npm test
+        working-directory: js
+
+  python:
+    name: Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.9', '3.10', '3.11', '3.12', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - run: pip install -e './python[dev]'
+      - run: ruff check python tools
+      - run: pytest -q
+        working-directory: python
+
+  conformance:
+    name: Cross-language conformance
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+
+      - name: 向量文件与规范同步
+        run: node tools/gen_vectors.js --check
+
+      - name: 冻结语料没有漂移
+        run: |
+          node tools/gen_corpus.js 2026 600 > /tmp/corpus.regen.jsonl
+          diff -q /tmp/corpus.regen.jsonl conformance/corpus.v1.jsonl \
+            || { echo '::error::conformance/corpus.v1.jsonl 与生成器输出不一致'; exit 1; }
+
+      - name: 冻结语料上的四级比对
+        run: python3 tools/diff.py conformance/corpus.v1.jsonl
+
+      - name: 新鲜语料上的四级比对（2.4 万条）
+        run: |
+          node tools/gen_corpus.js 2026 > /tmp/corpus.full.jsonl
+          python3 tools/diff.py /tmp/corpus.full.jsonl
+
+  package:
+    name: Package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+
+      - name: npm pack
+        run: |
+          npm pack --dry-run
+          npx --yes publint
+        working-directory: js
+
+      - name: TypeScript 声明可用
+        run: |
+          npm ci
+          npx --yes tsc@5 --noEmit --strict --module commonjs --target es2017 index.d.ts
+        working-directory: js
+
+      - name: python -m build + twine check
+        run: |
+          pip install build twine
+          python -m build --outdir dist python
+          twine check dist/*

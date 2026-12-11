@@ -1,0 +1,74 @@
+name: Release PyPI
+
+# 推一个 py-v<版本> 的 tag 就发布 python/ 下的包，例如：
+#   git tag py-v1.0.1 && git push origin py-v1.0.1
+on:
+  push:
+    tags: ['py-v*']
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: ci
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+
+      - name: tag 与 __version__ 必须一致
+        id: version
+        run: |
+          TAG="${GITHUB_REF_NAME#py-v}"
+          PKG="$(python -c "import re,pathlib; print(re.search(r\"__version__ = '([^']+)'\", pathlib.Path('python/src/urlpack/__init__.py').read_text()).group(1))")"
+          if [ "$TAG" != "$PKG" ]; then
+            echo "::error::tag 是 $TAG，但 urlpack.__version__ 是 $PKG"
+            exit 1
+          fi
+          echo "version=$PKG" >> "$GITHUB_OUTPUT"
+
+      - run: pip install build twine
+      - run: python -m build --outdir dist python
+      - run: twine check dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi           # 在 PyPI 的 trusted publisher 里要填的就是这个 environment 名
+    permissions:
+      id-token: write           # PyPI trusted publishing 的 OIDC 凭证，不需要 API token
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+  release:
+    needs: [build, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --title "urlpack (PyPI) v${{ needs.build.outputs.version }}" \
+            --generate-notes

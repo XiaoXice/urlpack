@@ -1,0 +1,50 @@
+name: Bug report
+description: Something does not behave as the specification says it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        If two implementations disagree on the same input, that is the most serious kind of bug
+        this project can have. Please include the exact input, dictionary and options — the wire
+        format is frozen, so a reproducible disagreement is always actionable.
+
+  - type: dropdown
+    id: implementation
+    attributes:
+      label: Implementation
+      options:
+        - JavaScript (npm)
+        - Python (PyPI)
+        - Both disagree with each other
+        - Specification itself
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: "urlpack 1.0.0, node 22.11.0 / python 3.12.4"
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction
+      description: Plaintext, dictionary and options. For non-printable input, give UTF-16 code units.
+      render: javascript
+      placeholder: |
+        const codec = UrlPack.create(['https://'], { checksumBits: 12 });
+        codec.compress('…')
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs actual
+      description: If the specification says something different, quote the section.
+    validations:
+      required: true

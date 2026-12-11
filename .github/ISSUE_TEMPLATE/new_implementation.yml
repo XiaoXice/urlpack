@@ -1,0 +1,36 @@
+name: New language implementation
+description: You are writing (or have written) UrlPack for another language
+labels: [implementation]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Everything you need is in the repository: `spec/SPEC.md` is normative, and
+        `conformance/vectors.json` plus `conformance/corpus.v1.jsonl` let you prove an
+        implementation correct without running any of the existing ones. See `conformance/README.md`.
+
+  - type: input
+    id: language
+    attributes:
+      label: Language
+      placeholder: Go, Rust, Java, Swift, …
+    validations:
+      required: true
+
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Scope
+      options:
+        - Decoder only
+        - Decoder + canonical-1 encoder
+    validations:
+      required: true
+
+  - type: textarea
+    id: conformance
+    attributes:
+      label: Conformance status
+      description: Which levels pass — Wire, Semantic, Canonical? Anything in the spec that was ambiguous?
+    validations:
+      required: true

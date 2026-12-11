@@ -1,0 +1,22 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "ci"
+
+  - package-ecosystem: npm
+    directory: /js
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "js"
+
+  - package-ecosystem: pip
+    directory: /python
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "py"
