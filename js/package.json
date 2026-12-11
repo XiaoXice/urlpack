@@ -55,7 +55,7 @@
     "typecheck": "tsc --noEmit --strict --module commonjs --target es2017 index.d.ts"
   },
   "devDependencies": {
-    "c8": "^10.1.3",
+    "c8": "^12.0.0",
     "typescript": "^7.0.2"
   }
 }
