@@ -51,9 +51,11 @@
   },
   "scripts": {
     "test": "c8 --100 --include urlpack.js --reporter text --reporter text-summary node --test urlpack.test.js conformance.test.js",
-    "test:quick": "node --test urlpack.test.js conformance.test.js"
+    "test:quick": "node --test urlpack.test.js conformance.test.js",
+    "typecheck": "tsc --noEmit --strict --module commonjs --target es2017 index.d.ts"
   },
   "devDependencies": {
-    "c8": "^10.1.3"
+    "c8": "^10.1.3",
+    "typescript": "^7.0.2"
   }
 }

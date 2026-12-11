@@ -40,11 +40,18 @@ jobs:
 
   python:
     name: Python ${{ matrix.python }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        python: ['3.9', '3.10', '3.11', '3.12', '3.13']
+        python: ['3.10', '3.11', '3.12', '3.13', '3.14', '3.15']
+        os: [ubuntu-latest]
+        include:
+          # ubuntu-latest 现在是 26.04，它的工具缓存里最低只到 3.10。
+          # 3.9 已经 EOL，但实现本身兼容（没有用任何 3.10+ 的语法），
+          # 所以钉一个老 runner 继续验证，别让 pyproject 里的 requires-python 变成没验过的声明。
+          # 等 ubuntu-24.04 退役时，把这一条和 requires-python 一起改掉。
+          - { python: '3.9', os: ubuntu-24.04 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -93,16 +100,19 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
 
-      - name: npm pack
+      - run: npm ci
+        working-directory: js
+
+      - name: npm pack + publint
         run: |
           npm pack --dry-run
           npx --yes publint
         working-directory: js
 
+      # 注意别写成 npx tsc —— npm 上的 tsc 是个 2016 年就废弃的占位包，
+      # TypeScript 编译器来自 typescript 包，这里用 devDependency 里钉住的那个。
       - name: TypeScript 声明可用
-        run: |
-          npm ci
-          npx --yes tsc@5 --noEmit --strict --module commonjs --target es2017 index.d.ts
+        run: npm run typecheck
         working-directory: js
 
       - name: python -m build + twine check

@@ -1,11 +1,16 @@
 version: 2
 updates:
+  # groups 把一个生态里的所有更新合成一个 PR。不加的话每个依赖各开一个，
+  # 首次启用时会一次性涌出一堆。
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
     commit-message:
       prefix: "ci"
+    groups:
+      github-actions:
+        patterns: ["*"]
 
   - package-ecosystem: npm
     directory: /js
@@ -13,6 +18,9 @@ updates:
       interval: monthly
     commit-message:
       prefix: "js"
+    groups:
+      js-dev:
+        patterns: ["*"]
 
   - package-ecosystem: pip
     directory: /python
@@ -20,3 +28,6 @@ updates:
       interval: monthly
     commit-message:
       prefix: "py"
+    groups:
+      py-dev:
+        patterns: ["*"]
