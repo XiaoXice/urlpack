@@ -1,0 +1,27 @@
+.github/dependabot.yml
+  s_8e21514b2dcaa1::t_4b47d138f8f245 3-4,11-13,21-23,31-33
+.github/workflows/ci.yml
+  s_8e21514b2dcaa1::t_69745ef2458a25 43,47-54,103-106,112-113,115
+js/package-lock.json
+  s_8e21514b2dcaa1::t_0cd7de4303a056 12-13,103-442,1206-1240
+js/package.json
+  s_8e21514b2dcaa1::t_015e8a219e9239 54-55,58-59
+python/pyproject.toml
+  s_8e21514b2dcaa1::t_fbecddfebfa6df 26-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612110018.113",
+  "base_commit_sha": "4c6150c8e0be99496ac1fb73481274714b8e7927",
+  "prompts": {},
+  "sessions": {
+    "s_8e21514b2dcaa1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_8e21514b2dcaa1",
+        "model": "unknown"
+      },
+      "human_author": "XiaoXice <liangxiao0991@gmail.com>"
+    }
+  }
+}
